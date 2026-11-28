@@ -7,7 +7,7 @@ import pytest
 
 from django_siteintel.enums import ErrorCode, ReportStatus
 from django_siteintel.models import Audit, Report
-from django_siteintel.security import BodyTooLarge, safe_get
+from django_siteintel.security import BodyTooLarge, assert_safe_url, safe_get
 from django_siteintel.services import report_service
 from django_siteintel.sources.base import SourceError
 from tests.fake_http import FakeHttp, FakeResponse
@@ -78,3 +78,50 @@ def test_S06_page_over_cap_partial_truncated(fake, db, settings):
 
 def test_guard_armed_by_default(settings):
     assert settings.SITEINTEL_BLOCK_PRIVATE_HOSTS is True
+
+
+@pytest.fixture
+def resolve_to(monkeypatch):
+    """Every host resolves to the one address the test sets (IPv4 or IPv6 sockaddr shape)."""
+
+    def set_address(address: str) -> None:
+        family = socket.AF_INET6 if ":" in address else socket.AF_INET
+        sockaddr = (address, 0, 0, 0) if family == socket.AF_INET6 else (address, 0)
+        monkeypatch.setattr(socket, "getaddrinfo", lambda *_args: [(family, socket.SOCK_STREAM, 6, "", sockaddr)])
+
+    return set_address
+
+
+@pytest.mark.parametrize(
+    "address",
+    [
+        "100.100.100.200",  # shared address space 100.64.0.0/10
+        "169.254.169.254",  # link-local
+        "10.0.0.1",
+        "::1",
+        "::ffff:10.0.0.1",  # IPv4-mapped private
+        "::ffff:127.0.0.1",
+        "fd00::1",  # unique local
+        "192.0.2.10",  # documentation range
+    ],
+)
+def test_every_non_public_address_is_refused(resolve_to, address):
+    resolve_to(address)
+
+    with pytest.raises(ValueError, match="internal host"):
+        assert_safe_url("https://shop.example/")
+
+
+@pytest.mark.parametrize("address", [PUBLIC_IP, "2606:4700::1111", f"::ffff:{PUBLIC_IP}"])
+def test_public_address_passes(resolve_to, address):
+    resolve_to(address)
+
+    assert_safe_url("https://shop.example/")
+
+
+def test_allowed_host_and_switched_off_guard_still_pass(resolve_to, settings):
+    resolve_to("100.100.100.200")
+
+    assert_safe_url("https://fixtures.example/", allowed_hosts=["fixtures.example"])
+    settings.SITEINTEL_BLOCK_PRIVATE_HOSTS = False
+    assert_safe_url("https://shop.example/")
