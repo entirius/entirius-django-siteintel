@@ -31,7 +31,7 @@ class AuditResponse(BaseModel):
     id: UUID = Field(description="Audit id.", examples=["6f1c1e2a-8a53-4a55-9a8f-0d6c1f7d9b10"])
     domain: str = Field(description="Registrable domain the audit is keyed by.", examples=["shop.example"])
     url: str = Field(description="Audited URL as requested.", examples=["https://www.shop.example/pl"])
-    channel_idx: str = Field(description="Channel of the first requester.", examples=["default-europe"])
+    channel_idx: str = Field(description="Channel of the first requester.", examples=["example-store"])
     status: str = Field(
         description="pending, running, completed, partially_completed, failed or expired.", examples=["completed"]
     )

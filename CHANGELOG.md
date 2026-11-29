@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- The OpenAPI examples of channel identifiers read `example-store`, a neutral name.
+
 ## 0.3.1 — 2026-11-29
 
 - URL guard refuses every non-public address: an address counts as internal unless the `ipaddress` stdlib marks it
