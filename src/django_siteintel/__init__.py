@@ -3,4 +3,4 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 """Domain intelligence for the Volkanos platform: Lighthouse, URLScan and heuristic audits per domain"""
 
-__version__ = "0.3.1"
+__version__ = "0.3.2"
